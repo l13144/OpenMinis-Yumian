@@ -285,6 +285,9 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 if animeTheme.enabled {
+                    Toggle(isOn: $animeTheme.wallpaperEnabled) {
+                        Text("Chat Wallpaper")
+                    }
                     if let wallpaper = animeTheme.wallpaperImage {
                         HStack(alignment: .center, spacing: 12) {
                             Image(uiImage: wallpaper)

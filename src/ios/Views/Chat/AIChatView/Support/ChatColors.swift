@@ -100,6 +100,30 @@ enum ChatColors {
         AnimeTheme.isEnabled ? Color(AnimeTheme.currentAccent()) : Color(UIColor.label)
     }
     static var sendButtonDisabled: Color { Color(UIColor.quaternaryLabel) }
+
+    /// 聊天背景壁纸：主题开启且壁纸开关打开时返回樱花壁纸图。
+    /// 供 AIChatView 的背景层叠加（低透明度，不影响可读性）。
+    static var wallpaper: UIImage? {
+        guard AnimeTheme.isEnabled, AnimeTheme.wallpaperEnabled else { return nil }
+        return UIImage(named: "AnimeWallpaper")
+    }
+}
+
+/// 二次元背景壁纸视图：铺在聊天界面最底层，浅色模式较明显、深色模式减弱。
+struct AnimeWallpaperBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if let img = ChatColors.wallpaper {
+            Image(uiImage: img)
+                .resizable()
+                .scaledToFill()
+                .opacity(scheme == .dark ? 0.22 : 0.45)
+                .clipped()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 // MARK: - Anime Skin
@@ -264,12 +288,26 @@ final class AnimeTheme: ObservableObject {
     @Published var skinIndex: Int {
         didSet { UserDefaults.standard.set(skinIndex, forKey: skinKey) }
     }
+    @Published var wallpaperEnabled: Bool {
+        didSet { UserDefaults.standard.set(wallpaperEnabled, forKey: wallpaperKey) }
+    }
 
     private init() {
         enabled = UserDefaults.standard.bool(forKey: enabledKey)
         let idx = UserDefaults.standard.integer(forKey: skinKey)
         skinIndex = (0..<AnimeTheme.skins.count).contains(idx) ? idx : 0
+        wallpaperEnabled = wallpaperEnabledDefault
     }
+
+    /// 壁纸开关默认值（首次使用默认开启）。
+    private static let wallpaperKey = "animeThemeWallpaper"
+    nonisolated static var wallpaperEnabledDefault: Bool {
+        UserDefaults.standard.object(forKey: wallpaperKey) == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: wallpaperKey)
+    }
+    /// 非隔离读取壁纸开关（ChatColors 的动态色闭包/背景视图可安全调用）。
+    nonisolated static var wallpaperEnabled: Bool { wallpaperEnabledDefault }
 
     var skin: AnimeSkin { Self.skins[skinIndex] }
     var accent: UIColor { skin.accent }

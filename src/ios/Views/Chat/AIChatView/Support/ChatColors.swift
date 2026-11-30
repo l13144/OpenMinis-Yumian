@@ -150,6 +150,11 @@ struct AnimeSkin {
 
 // MARK: - Anime Theme Manager
 
+// 持久化键（文件级常量，方便非隔离上下文直接访问）。
+private let animeEnabledKey = "animeThemeEnabled"
+private let animeSkinKey = "animeThemeSkin"
+private let animeWallpaperKey = "animeThemeWallpaper"
+
 /// 二次元主题管理器（皮肤库版）。
 ///
 /// - Settings → Appearance → Anime Theme 切换开关与皮肤。
@@ -160,14 +165,13 @@ struct AnimeSkin {
 @MainActor
 final class AnimeTheme: ObservableObject {
     static let didChangeNotification = Notification.Name("animeTheme.didChange")
-    private static let enabledKey = "animeThemeEnabled"
-    private static let skinKey = "animeThemeSkin"
+    static let shared = AnimeTheme()
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+    nonisolated static var isEnabled: Bool { UserDefaults.standard.bool(forKey: animeEnabledKey) }
 
     /// 非隔离读取（可在任意线程/动态色闭包里安全调用）。
     nonisolated static func currentSkinIndex() -> Int {
-        let idx = UserDefaults.standard.integer(forKey: skinKey)
+        let idx = UserDefaults.standard.integer(forKey: animeSkinKey)
         return (0..<skins.count).contains(idx) ? idx : 0
     }
     nonisolated static func currentSkin() -> AnimeSkin { skins[currentSkinIndex()] }
@@ -175,7 +179,7 @@ final class AnimeTheme: ObservableObject {
     nonisolated static func currentAccentSoft() -> UIColor { currentSkin().accentSoft }
 
     /// 皮肤库：8 套完整主题（明/暗双色板 + 强调色）。追加新实例即可扩展。
-    static let skins: [AnimeSkin] = [
+    nonisolated static let skins: [AnimeSkin] = [
         // 🌸 樱花粉 — 经典萌系粉白 / 夜樱深紫
         AnimeSkin(
             name: "Sakura", emoji: "🌸",
@@ -283,28 +287,26 @@ final class AnimeTheme: ObservableObject {
     ]
 
     @Published var enabled: Bool {
-        didSet { UserDefaults.standard.set(enabled, forKey: enabledKey) }
+        didSet { UserDefaults.standard.set(enabled, forKey: animeEnabledKey) }
     }
     @Published var skinIndex: Int {
-        didSet { UserDefaults.standard.set(skinIndex, forKey: skinKey) }
+        didSet { UserDefaults.standard.set(skinIndex, forKey: animeSkinKey) }
     }
     @Published var wallpaperEnabled: Bool {
-        didSet { UserDefaults.standard.set(wallpaperEnabled, forKey: wallpaperKey) }
+        didSet { UserDefaults.standard.set(wallpaperEnabled, forKey: animeWallpaperKey) }
     }
 
     private init() {
-        enabled = UserDefaults.standard.bool(forKey: enabledKey)
-        let idx = UserDefaults.standard.integer(forKey: skinKey)
+        enabled = UserDefaults.standard.bool(forKey: animeEnabledKey)
+        let idx = UserDefaults.standard.integer(forKey: animeSkinKey)
         skinIndex = (0..<AnimeTheme.skins.count).contains(idx) ? idx : 0
-        wallpaperEnabled = wallpaperEnabledDefault
+        wallpaperEnabled = AnimeTheme.wallpaperEnabledDefault
     }
 
-    /// 壁纸开关默认值（首次使用默认开启）。
-    private static let wallpaperKey = "animeThemeWallpaper"
     nonisolated static var wallpaperEnabledDefault: Bool {
-        UserDefaults.standard.object(forKey: wallpaperKey) == nil
+        UserDefaults.standard.object(forKey: animeWallpaperKey) == nil
             ? true
-            : UserDefaults.standard.bool(forKey: wallpaperKey)
+            : UserDefaults.standard.bool(forKey: animeWallpaperKey)
     }
     /// 非隔离读取壁纸开关（ChatColors 的动态色闭包/背景视图可安全调用）。
     nonisolated static var wallpaperEnabled: Bool { wallpaperEnabledDefault }

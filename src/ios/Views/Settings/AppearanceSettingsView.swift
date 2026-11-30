@@ -293,13 +293,13 @@ struct AppearanceSettingsView: View {
                                 .frame(width: 44, height: 72)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                             VStack(alignment: .leading, spacing: 4) {
-                                Picker("Accent", selection: $animeTheme.accentIndex) {
-                                    ForEach(AnimeTheme.accents.indices, id: \.self) { i in
+                                Picker("Skin", selection: $animeTheme.skinIndex) {
+                                    ForEach(AnimeTheme.skins.indices, id: \.self) { i in
                                         HStack(spacing: 6) {
                                             Circle()
-                                                .fill(Color(uiColor: AnimeTheme.accents[i].primary))
+                                                .fill(Color(uiColor: AnimeTheme.skins[i].accent))
                                                 .frame(width: 12, height: 12)
-                                            Text(AnimeTheme.accents[i].name)
+                                            Text("\(AnimeTheme.skins[i].emoji) \(AnimeTheme.skins[i].name)")
                                         }
                                         .tag(i)
                                     }
@@ -307,9 +307,9 @@ struct AppearanceSettingsView: View {
                             }
                         }
                     } else {
-                        Picker("Accent", selection: $animeTheme.accentIndex) {
-                            ForEach(AnimeTheme.accents.indices, id: \.self) { i in
-                                Text(AnimeTheme.accents[i].name).tag(i)
+                        Picker("Skin", selection: $animeTheme.skinIndex) {
+                            ForEach(AnimeTheme.skins.indices, id: \.self) { i in
+                                Text("\(AnimeTheme.skins[i].emoji) \(AnimeTheme.skins[i].name)").tag(i)
                             }
                         }
                     }
@@ -317,10 +317,10 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Anime Theme")
             } footer: {
-                Text("Kawaii pastel palette for the chat interface. Accent colors buttons and links across the app.")
+                Text("Kawaii skins for the chat interface, each with light and dark palettes. Accent colors buttons and links across the app.")
             }
             .onChange(of: animeTheme.enabled) { _ in animeTheme.applyToWindows() }
-            .onChange(of: animeTheme.accentIndex) { _ in animeTheme.applyToWindows() }
+            .onChange(of: animeTheme.skinIndex) { _ in animeTheme.applyToWindows() }
 
             Section {
                 Picker("Launch Session", selection: $launchScreen) {

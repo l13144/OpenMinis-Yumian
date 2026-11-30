@@ -11,7 +11,7 @@ jobs:
     # 2026-11-30 — three runs died with "not acquired by Runner" after the
     # 15-minute queue timeout. The Intel pool is far larger; builds take
     # longer but actually run.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 300
     permissions:
       contents: write
@@ -113,6 +113,7 @@ jobs:
 
       - name: Build LAME
         run: |
+          set -o pipefail
           if [ -f deps/lame-build/lib/libmp3lame.a ]; then
             echo "::notice title=LAME::cached, skipping"
           else
@@ -125,6 +126,7 @@ jobs:
 
       - name: Build FFmpeg
         run: |
+          set -o pipefail
           if [ -d deps/frameworks/FFmpeg.xcframework ]; then
             echo "::notice title=FFmpeg::cached, skipping"
           else
@@ -137,6 +139,7 @@ jobs:
 
       - name: Build iSH
         run: |
+          set -o pipefail
           if [ -f deps/libs/libish.a ]; then
             echo "::notice title=iSH::cached, skipping"
           else
@@ -149,6 +152,7 @@ jobs:
 
       - name: Prepare Alpine rootfs
         run: |
+          set -o pipefail
           if [ -f deps/resources/alpine-rootfs.zip ]; then
             echo "::notice title=rootfs::cached, skipping"
           else
@@ -161,6 +165,7 @@ jobs:
 
       - name: Build rclone
         run: |
+          set -o pipefail
           set -o pipefail
           if [ -d deps/frameworks/Rclone.xcframework ]; then
             echo "::notice title=rclone::cached, skipping"

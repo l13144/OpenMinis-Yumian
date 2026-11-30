@@ -222,6 +222,7 @@ struct AppearanceSettingsView: View {
     /// [T-fold-consecutive-tools] Mirrors `ToolFoldPlanner.settingsKey`.
     @AppStorage("chat.foldConsecutiveTools") private var foldConsecutiveTools: Bool = false
     @ObservedObject private var fontSettings = FontSettings.shared
+    @ObservedObject private var animeTheme = AnimeTheme.shared
 
     private let iconOptions: [AppIconOption] = [
         AppIconOption(id: 0, title: "Automatic", subtitle: "Follows system", iconName: nil, imageName: "AlternateIcons/AppIcon-Light"),
@@ -269,6 +270,57 @@ struct AppearanceSettingsView: View {
                     window.overrideUserInterfaceStyle = appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : .unspecified
                 }
             }
+
+            Section {
+                Toggle(isOn: $animeTheme.enabled) {
+                    HStack(spacing: 12) {
+                        if let avatar = animeTheme.avatarImage {
+                            Image(uiImage: avatar)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 36, height: 36)
+                                .clipShape(Circle())
+                        }
+                        Text("Anime Theme")
+                    }
+                }
+                if animeTheme.enabled {
+                    if let wallpaper = animeTheme.wallpaperImage {
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(uiImage: wallpaper)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 44, height: 72)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Picker("Accent", selection: $animeTheme.accentIndex) {
+                                    ForEach(AnimeTheme.accents.indices, id: \.self) { i in
+                                        HStack(spacing: 6) {
+                                            Circle()
+                                                .fill(Color(uiColor: AnimeTheme.accents[i].primary))
+                                                .frame(width: 12, height: 12)
+                                            Text(AnimeTheme.accents[i].name)
+                                        }
+                                        .tag(i)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Picker("Accent", selection: $animeTheme.accentIndex) {
+                            ForEach(AnimeTheme.accents.indices, id: \.self) { i in
+                                Text(AnimeTheme.accents[i].name).tag(i)
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text("Anime Theme")
+            } footer: {
+                Text("Kawaii pastel palette for the chat interface. Accent colors buttons and links across the app.")
+            }
+            .onChange(of: animeTheme.enabled) { _ in animeTheme.applyToWindows() }
+            .onChange(of: animeTheme.accentIndex) { _ in animeTheme.applyToWindows() }
 
             Section {
                 Picker("Launch Session", selection: $launchScreen) {

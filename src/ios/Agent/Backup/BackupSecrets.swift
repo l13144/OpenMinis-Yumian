@@ -181,8 +181,8 @@ enum BackupSecretsCollector {
         case .kimiCode:
             return ProviderKeychainHelper.loadOAuthToken(instanceId: id, as: KimiTokenStorage.self)
                 .flatMap { try? JSONEncoder().encode($0) }
-        case .workBuddy:
-            return ProviderKeychainHelper.loadOAuthToken(instanceId: id, as: WorkBuddyTokenStorage.self)
+        case .yumian:
+            return ProviderKeychainHelper.loadOAuthToken(instanceId: id, as: YumianTokenStorage.self)
                 .flatMap { try? JSONEncoder().encode($0) }
         case .githubCopilot:
             // [T-copilot-backup-token] Without this the `default` below swallowed

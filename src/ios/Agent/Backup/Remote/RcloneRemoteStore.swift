@@ -147,7 +147,7 @@ enum RcloneRemoteStore {
 
     // MARK: - Secrets
 
-    private static let keychainService = "com.zx.openminis.workbuddy.rclone"
+    private static let keychainService = "com.zx.openminis.yumian.rclone"
 
     private static func storeSecret(_ secret: String, for name: String) {
         let account = name

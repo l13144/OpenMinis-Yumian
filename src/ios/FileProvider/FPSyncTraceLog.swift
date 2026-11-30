@@ -17,12 +17,12 @@ import os.log
 enum FPSyncTraceLog {
     private static let logFileName = "fp-sync-trace.log"
     private static let maxBytes: Int = 256 * 1024
-    private static let queue = DispatchQueue(label: "com.zx.openminis.workbuddy.FileProvider.fpSyncTrace")
-    private static let osLog = OSLog(subsystem: "com.zx.openminis.workbuddy.FileProvider", category: "FPSyncTrace")
+    private static let queue = DispatchQueue(label: "com.zx.openminis.yumian.FileProvider.fpSyncTrace")
+    private static let osLog = OSLog(subsystem: "com.zx.openminis.yumian.FileProvider", category: "FPSyncTrace")
 
     private static var fileURL: URL? {
         guard let container = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.zx.openminis.workbuddy"
+            forSecurityApplicationGroupIdentifier: "group.com.zx.openminis.yumian"
         ) else { return nil }
         let dir = container.appendingPathComponent("MinisConfig", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

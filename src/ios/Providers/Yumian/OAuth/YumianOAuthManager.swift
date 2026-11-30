@@ -3,9 +3,9 @@ import SafariServices
 import SwiftUI
 import UIKit
 
-/// Account login for WorkBuddy (CodeBuddy China plan).
+/// Account login for Yumian (CodeBuddy China plan).
 ///
-/// Flow (verified against the live server, see [T-workbuddy-state]):
+/// Flow (verified against the live server, see [T-yumian-state]):
 ///   1. POST /v2/plugin/auth/state?platform=workbuddy → {state, authUrl}
 ///   2. authUrl is ready-made: https://www.codebuddy.cn/login?platform=workbuddy&state=<state>
 ///   3. The user opens it in ANY browser (in-app, Safari, another device)
@@ -15,15 +15,15 @@ import UIKit
 ///   5. refresh via POST /v2/plugin/auth/token/refresh with X-Refresh-Token
 ///      and X-Auth-Refresh-Source headers.
 ///
-/// [T-workbuddy-any-browser] The link is surfaced in a sheet with a copy
+/// [T-yumian-any-browser] The link is surfaced in a sheet with a copy
 /// button so the login can finish on another device. The old inline
 /// ASWebAuthenticationSession flow had a fatal bug: it generated a local
 /// `loginSessionId` and appended it to the authUrl with a bare "&", so the
 /// server never knew the session and the poll never returned code 0 — the
 /// browser said login-successful while the app saw nothing.
 @MainActor
-final class WorkBuddyOAuthManager: NSObject, ObservableObject {
-    static let shared = WorkBuddyOAuthManager()
+final class YumianOAuthManager: NSObject, ObservableObject {
+    static let shared = YumianOAuthManager()
     private override init() { super.init() }
 
     private let apiHost = "https://www.workbuddy.cn"
@@ -32,12 +32,12 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
 
     func isAuthenticated(instanceId: String) -> Bool {
         ProviderKeychainHelper.loadOAuthToken(
-            instanceId: instanceId, as: WorkBuddyTokenStorage.self)?.accessToken != nil
+            instanceId: instanceId, as: YumianTokenStorage.self)?.accessToken != nil
     }
 
     func maskedToken(instanceId: String) -> String? {
         guard let t = ProviderKeychainHelper.loadOAuthToken(
-            instanceId: instanceId, as: WorkBuddyTokenStorage.self)?.accessToken,
+            instanceId: instanceId, as: YumianTokenStorage.self)?.accessToken,
               t.count > 8 else { return nil }
         return "\(t.prefix(4))…\(t.suffix(4))"
     }
@@ -49,8 +49,8 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
     /// Consumed by the OpenAI-family provider on every request.
     func validAccessToken(instanceId: String) async throws -> String {
         guard var storage = ProviderKeychainHelper.loadOAuthToken(
-            instanceId: instanceId, as: WorkBuddyTokenStorage.self) else {
-            throw LLMError.invalidAPIKey(detail: "WorkBuddy: 未登录")
+            instanceId: instanceId, as: YumianTokenStorage.self) else {
+            throw LLMError.invalidAPIKey(detail: "Yumian: 未登录")
         }
         if storage.isExpired, let refresh = storage.refreshToken {
             storage = try await refreshToken(refresh, instanceId: instanceId)
@@ -68,13 +68,13 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
 
     enum PollOutcome {
         case pending
-        case success(WorkBuddyTokenStorage)
+        case success(YumianTokenStorage)
         case failed(String)
     }
 
     /// Step 1: create the plugin login session and build the link to open.
     ///
-    /// [T-workbuddy-state] Verified against the live server (account-switcher
+    /// [T-yumian-state] Verified against the live server (account-switcher
     /// wbauthstate/wbtoken probes, 2026-11-30): auth/state returns BOTH the
     /// `state` AND the ready-made `authUrl`, which already carries
     /// `?platform=workbuddy&state=<the same state>`. The polling endpoint is
@@ -84,14 +84,14 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
     /// the browser said login-successful while the app saw nothing.
     func beginLogin() async throws -> LoginSession {
         let (authUrl, state) = try await requestAuthURL()
-        // [T-workbuddy-login-url] The user-verified login link format is the
+        // [T-yumian-login-url] The user-verified login link format is the
         // workbuddy.cn page with version + loginSessionId — the same format
         // Apelin uses (user: "apelin用的就是这个链接，而apelin可以做到显示
         // 桌面客户端"). The identity comes from the request headers, not the
-        // page domain (46's domain-swap theory was wrong; 50's WorkBuddy/5.5.6
+        // page domain (46's domain-swap theory was wrong; 50's Yumian/5.5.6
         // UA is the actual difference).
         guard let comps = URLComponents(string: "https://www.workbuddy.cn/login") else {
-            throw LLMError.invalidAPIKey(detail: "WorkBuddy: 登录链接无效")
+            throw LLMError.invalidAPIKey(detail: "Yumian: 登录链接无效")
         }
         var q = comps.queryItems ?? []
         q.append(contentsOf: [
@@ -103,7 +103,7 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
         var out = comps
         out.queryItems = q
         guard let url = out.url else {
-            throw LLMError.invalidAPIKey(detail: "WorkBuddy: 登录链接无效")
+            throw LLMError.invalidAPIKey(detail: "Yumian: 登录链接无效")
         }
         return LoginSession(url: url, state: state)
     }
@@ -122,7 +122,7 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
     func pollOnce(state: String) async throws -> PollOutcome {
         let (code, msg, data) = try await poll(state: state)
         if code == 0, let d = data {
-            let storage = WorkBuddyTokenStorage(
+            let storage = YumianTokenStorage(
                 accessToken: d["accessToken"] as? String ?? "",
                 refreshToken: d["refreshToken"] as? String,
                 expireDate: Self.date(fromExpiresIn: d["expiresIn"]),
@@ -134,28 +134,28 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
             return .success(storage)
         }
         if code == 11217 || code == 0 { return .pending } // login ing...
-        return .failed(msg ?? "WorkBuddy: 登录失败（code \(code)）")
+        return .failed(msg ?? "Yumian: 登录失败（code \(code)）")
     }
 
     /// Step 3: persist the tokens.
-    func saveLogin(_ storage: WorkBuddyTokenStorage, instanceId: String) {
+    func saveLogin(_ storage: YumianTokenStorage, instanceId: String) {
         ProviderKeychainHelper.saveOAuthToken(storage, instanceId: instanceId)
     }
 
-    /// [T-workbuddy-cli-identity] The headers the Apelin agent engine sends on
-    /// the WorkBuddy auth flow (read off apelin-agent's binary): Accept,
-    /// X-Requested-With, Origin/Referer (codebuddy.cn) and UA "WorkBuddy/5.5.6"
-    /// — the WorkBuddy app's own client UA. The token minted through this
-    /// flow carries the usage side "使用端 = WorkBuddy". Without these the
+    /// [T-yumian-cli-identity] The headers the Apelin agent engine sends on
+    /// the Yumian auth flow (read off apelin-agent's binary): Accept,
+    /// X-Requested-With, Origin/Referer (codebuddy.cn) and UA "Yumian/5.5.6"
+    /// — the Yumian app's own client UA. The token minted through this
+    /// flow carries the usage side "使用端 = Yumian". Without these the
     /// token lands in the unidentified bucket (no usage side shown, prompts
-    /// recorded in full). Same flow, the WorkBuddy app's voice.
+    /// recorded in full). Same flow, the Yumian app's voice.
     private func applyDeviceHeaders(_ req: URLRequest) -> URLRequest {
         var r = req
         r.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
         r.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
         r.setValue("https://www.codebuddy.cn", forHTTPHeaderField: "Origin")
         r.setValue("https://www.codebuddy.cn/", forHTTPHeaderField: "Referer")
-        r.setValue("WorkBuddy/5.5.6", forHTTPHeaderField: "User-Agent")
+        r.setValue("Yumian/5.5.6", forHTTPHeaderField: "User-Agent")
         return r
     }
 
@@ -174,7 +174,7 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
               let d = json["data"] as? [String: Any],
               let authUrl = d["authUrl"] as? String,
               let state = d["state"] as? String else {
-            throw LLMError.invalidAPIKey(detail: "WorkBuddy: 登录会话申请失败")
+            throw LLMError.invalidAPIKey(detail: "Yumian: 登录会话申请失败")
         }
         return (authUrl, state)
     }
@@ -189,7 +189,7 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
 
     // MARK: - Refresh
 
-    private func refreshToken(_ token: String, instanceId: String) async throws -> WorkBuddyTokenStorage {
+    private func refreshToken(_ token: String, instanceId: String) async throws -> YumianTokenStorage {
         var req = URLRequest(url: URL(string: apiHost + "/v2/plugin/auth/token/refresh")!)
         req.httpMethod = "POST"
         req.setValue(token, forHTTPHeaderField: "X-Refresh-Token")
@@ -201,9 +201,9 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
         guard let d = json["data"] as? [String: Any],
               let access = d["accessToken"] as? String else {
-            throw LLMError.invalidAPIKey(detail: "WorkBuddy: 刷新失败")
+            throw LLMError.invalidAPIKey(detail: "Yumian: 刷新失败")
         }
-        let storage = WorkBuddyTokenStorage(
+        let storage = YumianTokenStorage(
             accessToken: access,
             refreshToken: d["refreshToken"] as? String ?? token,
             expireDate: Self.date(fromExpiresIn: d["expiresIn"]),
@@ -219,16 +219,16 @@ final class WorkBuddyOAuthManager: NSObject, ObservableObject {
     }
 }
 
-/// [T-workbuddy-any-browser] Login sheet: shows the login link, offers copy
+/// [T-yumian-any-browser] Login sheet: shows the login link, offers copy
 /// (any browser / another device) and open-in-Safari, then polls until the
 /// login lands. Success returns through `onResult(true)`, which
 /// AddProviderView turns into the signed-in state + model selection — the
 /// same shape as KimiDeviceLoginSheet / CopilotDeviceLoginSheet.
-struct WorkBuddyLoginSheet: View {
+struct YumianLoginSheet: View {
     let instanceId: String
     var onResult: (Bool) -> Void
 
-    @State private var session: WorkBuddyOAuthManager.LoginSession?
+    @State private var session: YumianOAuthManager.LoginSession?
     @State private var statusText = "正在生成登录链接…"
     @State private var failure: String?
     @State private var copied = false
@@ -240,7 +240,7 @@ struct WorkBuddyLoginSheet: View {
         NavigationView {
             VStack(alignment: .leading, spacing: 16) {
                 if let s = session {
-                    Text("登录 WorkBuddy / CodeBuddy")
+                    Text("登录 Yumian / CodeBuddy")
                         .font(.headline)
                     Text("1. 点「在 Minis 内打开登录页」，在弹出的页面完成手机号验证码登录")
                         .font(.subheadline)
@@ -305,7 +305,7 @@ struct WorkBuddyLoginSheet: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .navigationTitle("WorkBuddy 登录")
+            .navigationTitle("Yumian 登录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -323,7 +323,7 @@ struct WorkBuddyLoginSheet: View {
             // server-side (state), so it works whichever browser finishes
             // the sign-in. The sheet's own Done closes only the browser.
             if let s = session {
-                WorkBuddyInAppBrowser(url: s.url)
+                YumianInAppBrowser(url: s.url)
             }
         }
         .onAppear(perform: begin)
@@ -336,7 +336,7 @@ struct WorkBuddyLoginSheet: View {
         statusText = "正在生成登录链接…"
         Task {
             do {
-                let s = try await WorkBuddyOAuthManager.shared.beginLogin()
+                let s = try await YumianOAuthManager.shared.beginLogin()
                 session = s
                 statusText = "等待登录完成…"
                 startPolling(state: s.state)
@@ -354,13 +354,13 @@ struct WorkBuddyLoginSheet: View {
             var consecutiveErrors = 0
             while Date() < deadline && !Task.isCancelled {
                 do {
-                    let outcome = try await WorkBuddyOAuthManager.shared.pollOnce(state: state)
+                    let outcome = try await YumianOAuthManager.shared.pollOnce(state: state)
                     consecutiveErrors = 0
                     switch outcome {
                     case .pending:
                         statusText = "等待登录完成…（在弹出的页面完成登录即可）"
                     case .success(let storage):
-                        WorkBuddyOAuthManager.shared.saveLogin(storage, instanceId: instanceId)
+                        YumianOAuthManager.shared.saveLogin(storage, instanceId: instanceId)
                         dismiss()
                         onResult(true)
                         return
@@ -388,10 +388,10 @@ struct WorkBuddyLoginSheet: View {
     }
 }
 
-/// In-app browser for the WorkBuddy login page. Keeps the user inside Minis
+/// In-app browser for the Yumian login page. Keeps the user inside Minis
 /// (matching the original ASWebAuthenticationSession behaviour) while the
 /// sheet behind keeps polling the server-side state.
-struct WorkBuddyInAppBrowser: UIViewControllerRepresentable {
+struct YumianInAppBrowser: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> SFSafariViewController {

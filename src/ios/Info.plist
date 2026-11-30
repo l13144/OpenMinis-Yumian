@@ -4,8 +4,8 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.zx.openminis.workbuddy.liveactivity-refresh</string>
-		<string>com.zx.openminis.workbuddy.continued.*</string>
+		<string>com.zx.openminis.yumian.liveactivity-refresh</string>
+		<string>com.zx.openminis.yumian.continued.*</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
@@ -30,7 +30,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.zx.openminis.workbuddy.minisbak</string>
+				<string>com.zx.openminis.yumian.minisbak</string>
 			</array>
 		</dict>
 	</array>
@@ -164,7 +164,7 @@
 			<string>Claude OAuth Callback</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.zx.openminis.workbuddy</string>
+				<string>com.zx.openminis.yumian</string>
 			</array>
 		</dict>
 		<dict>
@@ -257,7 +257,7 @@
 			<key>UTTypeDescription</key>
 			<string>Minis Backup</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.zx.openminis.workbuddy.minisbak</string>
+			<string>com.zx.openminis.yumian.minisbak</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

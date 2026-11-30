@@ -179,8 +179,8 @@ struct AddProviderView: View {
     @State private var showKimiLogin = false
     /// [T-copilot-provider] Same device-code shape as Kimi's.
     @State private var showCopilotLogin = false
-    /// [T-workbuddy-any-browser] Link-based login sheet (copy / Safari / any device).
-    @State private var showWorkBuddyLogin = false
+    /// [T-yumian-any-browser] Link-based login sheet (copy / Safari / any device).
+    @State private var showYumianLogin = false
     @State private var oauthAuthTime: Date?
     @State private var showDataSharingConsent = false
     @State private var showImportFile = false
@@ -365,13 +365,13 @@ struct AddProviderView: View {
                 }
             }
         }
-        .sheet(isPresented: $showWorkBuddyLogin) {
-            // [T-workbuddy-any-browser] Login link + polling. On success, mark
+        .sheet(isPresented: $showYumianLogin) {
+            // [T-yumian-any-browser] Login link + polling. On success, mark
             // the OAuth step done + surface the masked token, matching startOAuth().
-            WorkBuddyLoginSheet(instanceId: pendingInstanceId) { success in
+            YumianLoginSheet(instanceId: pendingInstanceId) { success in
                 if success {
                     oauthAuthTime = Date()
-                    oauthMaskedToken = loadMaskedToken(type: .workBuddy)
+                    oauthMaskedToken = loadMaskedToken(type: .yumian)
                     pendingOAuthDone = true
                 }
             }
@@ -636,7 +636,7 @@ struct AddProviderView: View {
                     let creds = availableCredentials(for: type)
                     ForEach(creds, id: \.self) { cred in
                         Button {
-                            if selectedType == .workBuddy { appendV1SuffixInput = false }
+                            if selectedType == .yumian { appendV1SuffixInput = false }
                             selectedCredential = cred
                         } label: {
                             HStack(spacing: 12) {
@@ -890,11 +890,11 @@ struct AddProviderView: View {
                         showKimiLogin = true
                     } else if selectedType == .githubCopilot {
                         showCopilotLogin = true
-                    } else if selectedType == .workBuddy {
-                        // [T-workbuddy-any-browser] Link-based login: the sheet
+                    } else if selectedType == .yumian {
+                        // [T-yumian-any-browser] Link-based login: the sheet
                         // shows the URL, offers copy (another device works) and
                         // polls until the login lands server-side.
-                        showWorkBuddyLogin = true
+                        showYumianLogin = true
                     } else {
                         Task { await startOAuth() }
                     }
@@ -1010,7 +1010,7 @@ struct AddProviderView: View {
         case .openAIResponses: return "https://api.openai.com"
         case .xAI: return "https://api.x.ai/v1"
         case .kimiCode: return "https://api.kimi.com/coding"
-        case .workBuddy: return "https://copilot.tencent.com/v2"
+        case .yumian: return "https://copilot.tencent.com/v2"
         case .githubCopilot: return CopilotConstants.apiBaseURL
         default: return "https://api.example.com"
         }
@@ -1100,9 +1100,9 @@ struct AddProviderView: View {
             // [T-copilot-provider] Same shape — the device flow lives in
             // CopilotDeviceLoginSheet so the risk notice is shown before it starts.
             case .githubCopilot: break
-            // [T-workbuddy-any-browser] The link-based flow lives in
-            // WorkBuddyLoginSheet; startOAuth is never reached for it.
-            case .workBuddy: break
+            // [T-yumian-any-browser] The link-based flow lives in
+            // YumianLoginSheet; startOAuth is never reached for it.
+            case .yumian: break
             case .unsupported: break // free / unsupported — no OAuth
             }
             oauthAuthTime = Date()
@@ -1134,8 +1134,8 @@ struct AddProviderView: View {
             token = ProviderKeychainHelper.loadOAuthToken(instanceId: pendingInstanceId, as: XAITokenStorage.self)?.accessToken
         case .kimiCode:
             token = ProviderKeychainHelper.loadOAuthToken(instanceId: pendingInstanceId, as: KimiTokenStorage.self)?.accessToken
-        case .workBuddy:
-            token = WorkBuddyOAuthManager.shared.maskedToken(instanceId: pendingInstanceId)
+        case .yumian:
+            token = YumianOAuthManager.shared.maskedToken(instanceId: pendingInstanceId)
         case .githubCopilot:
             // The GitHub token is the credential worth showing; the session
             // token is derived and rotates every ~25 minutes.
@@ -1220,7 +1220,7 @@ struct AddProviderView: View {
         case .xAI: return AppLocalized("Sign in with xAI")
         case .kimiCode: return AppLocalized("Sign in with Kimi Code")
         case .githubCopilot: return AppLocalized("Sign in with GitHub")
-        case .workBuddy: return AppLocalized("使用 WorkBuddy / CodeBuddy 账号登录")
+        case .yumian: return AppLocalized("使用 Yumian / CodeBuddy 账号登录")
         case .unsupported: return AppLocalized("Sign In")
         }
     }
@@ -1236,7 +1236,7 @@ struct AddProviderView: View {
         case .openAIResponses: return "sk-..."
         case .xAI: return "xai-..."
         case .kimiCode: return "" // OAuth only
-        case .workBuddy: return "" // OAuth only
+        case .yumian: return "" // OAuth only
         case .githubCopilot: return "" // OAuth only
         case .unsupported: return ""
         }
@@ -1252,7 +1252,7 @@ struct AddProviderView: View {
         case .openAIResponses: return "Responses API"
         case .xAI: return "xAI (Grok)"
         case .kimiCode: return "Kimi Code"
-        case .workBuddy: return "WorkBuddy"
+        case .yumian: return "Yumian"
         case .githubCopilot: return "GitHub Copilot"
         case .unsupported: return AppLocalized("Unsupported")
         }
@@ -1284,7 +1284,7 @@ struct AddProviderView: View {
         // path and fails with no explanation.
         case .githubCopilot:
             return [.oauth]
-        case .workBuddy:
+        case .yumian:
             return [.oauth]
         case .openAIResponses, .gemini:
             return [.apiKey]
@@ -1319,8 +1319,8 @@ struct AddProviderView: View {
             return AppLocalized("Sign in with your Kimi Code / Coding Plan subscription.")
         case (.kimiCode, .apiKey):
             return AppLocalized("Use a Kimi Coding API key.")
-        case (.workBuddy, .oauth):
-            return AppLocalized("使用 WorkBuddy / CodeBuddy 账号登录")
+        case (.yumian, .oauth):
+            return AppLocalized("使用 Yumian / CodeBuddy 账号登录")
         case (.githubCopilot, _):
             // [T-copilot-provider] The risk warning belongs where the user
             // decides, not only inside the sign-in sheet.
@@ -1357,7 +1357,7 @@ struct AddProviderView: View {
         case .kimiCode:
             Image(systemName: "moon.stars")
                 .foregroundStyle(.indigo)
-        case .workBuddy:
+        case .yumian:
             Image(systemName: "bubbles.and.sparkles")
                 .foregroundStyle(.teal)
         case .githubCopilot:
@@ -1379,7 +1379,7 @@ struct AddProviderView: View {
         case .openAIResponses: return .mint
         case .xAI: return .gray
         case .kimiCode: return .indigo
-        case .workBuddy: return .teal
+        case .yumian: return .teal
         case .githubCopilot: return .primary
         case .unsupported: return .gray
         }

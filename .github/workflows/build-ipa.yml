@@ -223,9 +223,9 @@ jobs:
           fi
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry Minis-WorkBuddy.ipa Payload
+          zip -qry Minis-Yumian.ipa Payload
           rm -rf Payload
-          ls -la Minis-WorkBuddy.ipa
+          ls -la Minis-Yumian.ipa
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
           BUILDNUM=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
           # [T-release-versioning] Every build gets its own release:
@@ -240,18 +240,18 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Minis-WorkBuddy-ipa
-          path: Minis-WorkBuddy.ipa
+          name: Minis-Yumian-ipa
+          path: Minis-Yumian.ipa
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.FULL_VERSION || 'dev' }}
-          name: Minis WorkBuddy ${{ env.FULL_VERSION || 'dev' }}
+          name: Minis Yumian ${{ env.FULL_VERSION || 'dev' }}
           body: |
             Build #${{ github.run_number }} — commit ${{ github.sha }}
             CFBundleShortVersionString ${{ env.VERSION }} · CFBundleVersion ${{ env.BUILDNUM }}
-          files: Minis-WorkBuddy.ipa
+          files: Minis-Yumian.ipa
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Persisted WorkBuddy login credential (SMS/plugin auth token + refresh token).
-struct WorkBuddyTokenStorage: Codable {
+/// Persisted Yumian login credential (SMS/plugin auth token + refresh token).
+struct YumianTokenStorage: Codable {
     let accessToken: String
     let refreshToken: String?
     let expireDate: Date?
@@ -14,4 +14,4 @@ struct WorkBuddyTokenStorage: Codable {
     }
 }
 
-extension WorkBuddyTokenStorage: RefreshableOAuthToken {}
+extension YumianTokenStorage: RefreshableOAuthToken {}

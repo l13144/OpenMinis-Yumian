@@ -149,7 +149,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
         // [T-copilot-provider] Copilot's User-Agent is part of the protocol —
         // the API rejects requests that do not look like the editor plugin — so
         // it must not be user-overridable the way a proxy's UA is.
-        case .gemini, .antigravity, .githubCopilot, .unsupported, .workBuddy:
+        case .gemini, .antigravity, .githubCopilot, .unsupported, .yumian:
             return false
         }
     }
@@ -186,7 +186,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
         switch providerType {
         case .openAI, .openAIResponses, .openRouter, .xAI, .kimiCode, .githubCopilot:
             return OpenCodeChannel.looksLikeOpenCodeBaseURL(effectiveCustomBaseURL)
-        case .anthropic, .gemini, .antigravity, .unsupported, .workBuddy:
+        case .anthropic, .gemini, .antigravity, .unsupported, .yumian:
             return false
         }
     }
@@ -230,7 +230,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
 
     /// Keychain service name for storing this instance's API key.
     var keychainService: String {
-        "com.zx.openminis.workbuddy.provider.\(id)"
+        "com.zx.openminis.yumian.provider.\(id)"
     }
 
     /// Whether this provider type's image-output models flow through OpenAIProvider
@@ -349,9 +349,9 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
             return ProviderKeychainHelper.loadOAuthToken(
                 instanceId: id, as: KimiTokenStorage.self, caller: "hasAnyCredential"
             ) != nil
-        case .workBuddy:
+        case .yumian:
             return ProviderKeychainHelper.loadOAuthToken(
-                instanceId: id, as: WorkBuddyTokenStorage.self, caller: "hasAnyCredential"
+                instanceId: id, as: YumianTokenStorage.self, caller: "hasAnyCredential"
             )?.accessToken.isEmpty == false
         case .githubCopilot:
             // [T-copilot-provider] The GitHub token is the credential; the

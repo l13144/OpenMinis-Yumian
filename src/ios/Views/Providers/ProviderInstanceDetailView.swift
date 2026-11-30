@@ -11,8 +11,8 @@ struct ProviderInstanceDetailView: View {
     @State private var showKimiLogin = false
     /// [T-copilot-provider] Same device-code shape as Kimi's.
     @State private var showCopilotLogin = false
-    /// [T-workbuddy-any-browser] Link-based login sheet (copy / any device).
-    @State private var showWorkBuddyLogin = false
+    /// [T-yumian-any-browser] Link-based login sheet (copy / any device).
+    @State private var showYumianLogin = false
     @State private var keyInputText = ""
     @State private var isFetchingModels = false
     /// [T-thinking-rules-ui-fix] Owned HERE, not inside ThinkingRulesSection: a .sheet on a
@@ -101,11 +101,11 @@ struct ProviderInstanceDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $showWorkBuddyLogin) {
+        .sheet(isPresented: $showYumianLogin) {
             if let instance = instance {
-                // [T-workbuddy-any-browser] Link-based sheet, same post-sign-in
+                // [T-yumian-any-browser] Link-based sheet, same post-sign-in
                 // model reconcile as Kimi/Copilot.
-                WorkBuddyLoginSheet(instanceId: instance.id) { success in
+                YumianLoginSheet(instanceId: instance.id) { success in
                     oauthRefreshTrigger.toggle()
                     if success, instance.providerType.oauthSupportsModelDiscovery {
                         Task { await store.refreshModels(for: instance) }
@@ -644,9 +644,9 @@ struct ProviderInstanceDetailView: View {
             showKimiLogin = true
         } else if instance.providerType == .githubCopilot {
             showCopilotLogin = true
-        } else if instance.providerType == .workBuddy {
-            // [T-workbuddy-any-browser] Link-based sheet (copy / any device).
-            showWorkBuddyLogin = true
+        } else if instance.providerType == .yumian {
+            // [T-yumian-any-browser] Link-based sheet (copy / any device).
+            showYumianLogin = true
         } else {
             Task {
                 await oauthLogin(instance)
@@ -670,7 +670,7 @@ struct ProviderInstanceDetailView: View {
         case .xAI: return "https://api.x.ai/v1"
         case .kimiCode: return "https://api.kimi.com/coding"
         case .githubCopilot: return CopilotConstants.apiBaseURL
-        case .workBuddy: return "https://copilot.tencent.com/v2"
+        case .yumian: return "https://copilot.tencent.com/v2"
         case .unsupported: return "—"
         }
     }
@@ -1111,7 +1111,7 @@ struct ProviderInstanceDetailView: View {
         case .xAI: return XAIOAuthManager.shared.isAuthenticated(instanceId: instance.id)
         case .kimiCode: return KimiOAuthManager.shared.isAuthenticated(instanceId: instance.id)
         case .githubCopilot: return CopilotOAuthManager.shared.isAuthenticated(instanceId: instance.id)
-        case .workBuddy: return WorkBuddyOAuthManager.shared.isAuthenticated(instanceId: instance.id)
+        case .yumian: return YumianOAuthManager.shared.isAuthenticated(instanceId: instance.id)
         case .unsupported: return false // synced from newer build
         }
     }
@@ -1173,8 +1173,8 @@ struct ProviderInstanceDetailView: View {
         case .kimiCode:
             return KimiOAuthManager.shared.isAuthenticated(instanceId: instance.id)
                 ? AppLocalized("Authenticated") : AppLocalized("Not authenticated")
-        case .workBuddy:
-            return WorkBuddyOAuthManager.shared.isAuthenticated(instanceId: instance.id)
+        case .yumian:
+            return YumianOAuthManager.shared.isAuthenticated(instanceId: instance.id)
                 ? AppLocalized("Authenticated") : AppLocalized("Not authenticated")
         case .githubCopilot:
             return CopilotOAuthManager.shared.isAuthenticated(instanceId: instance.id)
@@ -1195,7 +1195,7 @@ struct ProviderInstanceDetailView: View {
         case .xAI: return AppLocalized("Sign in with xAI")
         case .kimiCode: return AppLocalized("Sign in with Kimi Code")
         case .githubCopilot: return AppLocalized("Sign in with GitHub")
-        case .workBuddy: return AppLocalized("Sign in with WorkBuddy")
+        case .yumian: return AppLocalized("Sign in with Yumian")
         case .unsupported: return AppLocalized("Sign In")
         }
     }
@@ -1212,9 +1212,9 @@ struct ProviderInstanceDetailView: View {
             case .xAI: try await XAIOAuthManager.shared.login(instanceId: instance.id)
             case .kimiCode: break // device-code flow runs in KimiDeviceLoginSheet
             case .githubCopilot: break // device-code flow runs in CopilotDeviceLoginSheet
-            // [T-workbuddy-any-browser] The link-based flow lives in
-            // WorkBuddyLoginSheet; oauthLogin is never reached for it.
-            case .workBuddy: break
+            // [T-yumian-any-browser] The link-based flow lives in
+            // YumianLoginSheet; oauthLogin is never reached for it.
+            case .yumian: break
             case .unsupported: break
             }
             // [T-provider-oauth-model-discovery] Reconcile models on a
@@ -1263,7 +1263,7 @@ struct ProviderInstanceDetailView: View {
         case .xAI: XAIOAuthManager.shared.logout(instanceId: instance.id)
         case .kimiCode: KimiOAuthManager.shared.logout(instanceId: instance.id)
         case .githubCopilot: CopilotOAuthManager.shared.logout(instanceId: instance.id)
-        case .workBuddy: WorkBuddyOAuthManager.shared.logout(instanceId: instance.id)
+        case .yumian: YumianOAuthManager.shared.logout(instanceId: instance.id)
         case .unsupported: break
         }
     }
@@ -1289,8 +1289,8 @@ struct ProviderInstanceDetailView: View {
             token = try? await KimiOAuthManager.shared.validAccessToken(instanceId: instance.id)
         case .githubCopilot:
             token = try? await CopilotOAuthManager.shared.validSessionToken(instanceId: instance.id)
-        case .workBuddy:
-            token = try? await WorkBuddyOAuthManager.shared.validAccessToken(instanceId: instance.id)
+        case .yumian:
+            token = try? await YumianOAuthManager.shared.validAccessToken(instanceId: instance.id)
         case .unsupported:
             token = nil
         }
@@ -1308,7 +1308,7 @@ struct ProviderInstanceDetailView: View {
         case .xAI: return "xai-..."
         case .kimiCode: return "" // OAuth only
         case .githubCopilot: return "" // OAuth only
-        case .workBuddy: return "" // OAuth only
+        case .yumian: return "" // OAuth only
         case .antigravity: return "API Key..."
         case .openRouter: return "sk-or-..."
         case .openAIResponses: return "sk-..."

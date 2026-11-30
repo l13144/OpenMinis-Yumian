@@ -215,10 +215,10 @@ final class GeminiOAuthManager: NSObject, ObservableObject {
 
     // MARK: - Legacy singleton Keychain (for migration)
 
-    static let legacyKeychainService = "com.zx.openminis.workbuddy.gemini-oauth"
+    static let legacyKeychainService = "com.zx.openminis.yumian.gemini-oauth"
     static let legacyKeychainAccount = "token"
-    static let legacyEmailKey = "com.zx.openminis.workbuddy.gemini-email"
-    static let legacyProjectIDKey = "com.zx.openminis.workbuddy.gemini-gcp-project"
+    static let legacyEmailKey = "com.zx.openminis.yumian.gemini-email"
+    static let legacyProjectIDKey = "com.zx.openminis.yumian.gemini-gcp-project"
 
     static func loadLegacyToken() -> GeminiTokenStorage? {
         let query: [String: Any] = [

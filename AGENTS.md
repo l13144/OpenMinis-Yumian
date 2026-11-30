@@ -1,6 +1,6 @@
 # AGENTS.md
 
-OpenMinis（已打 WorkBuddy 登录补丁）工作区。目标是产出带 WorkBuddy（CodeBuddy 国内版）登录提供方的 Minis IPA。
+OpenMinis（已打 Yumian 登录补丁）工作区。目标是产出带 Yumian（CodeBuddy 国内版）登录提供方的 Minis IPA。
 
 ## 当前状态（2026-11-30 00:35）
 
@@ -31,7 +31,7 @@ OpenMinis（已打 WorkBuddy 登录补丁）工作区。目标是产出带 WorkB
 
 ## 构建路径
 
-公开仓库 `baige-nongji2027/OpenMinis-WorkBuddy`（remote 名 `workbuddy`）。push main → workflow `.github/workflows/build-ipa.yml`：
+公开仓库 `baige-nongji2027/OpenMinis-Yumian`（remote 名 `yumian`）。push main → workflow `.github/workflows/build-ipa.yml`：
 1. checkout（submodules recursive）
 2. `echo /opt/homebrew/opt/llvm/bin >> $GITHUB_PATH`（llvm 的 clang 先行，第 4 跑日志确认 ish 用的就是它）
 3. brew install ninja **lld** libarchive pkg-config + pip meson；软链 lld 驱动到 /usr/local/bin
@@ -41,11 +41,11 @@ OpenMinis（已打 WorkBuddy 登录补丁）工作区。目标是产出带 WorkB
 7. ldid -S<Minis.entitlements> -Cadhoc 签全部 Mach-O → zip IPA
 8. artifact + softprops/action-gh-release（tag v<版本>）
 
-## WorkBuddy 补丁
+## Yumian 补丁
 
 - 15 个 Swift 文件已覆盖/新增并提交；`project.pbxproj` 已登记 3 个新文件（PBXFileReference `E5WBR001/002`、BuildFile `E5WB0A01/02`、组 `E5WB00001`、Sources 两条）。
-- 新文件路径：`Providers/WorkBuddy/OAuth/WorkBuddyOAuthManager.swift`、`Providers/WorkBuddy/WorkBuddyTokenStorage.swift`。
-- 登录入口在 `AddProviderView.swift`（手机号验证码 → WorkBuddyOAuthManager），API host `https://copilot.tencent.com/v2`。
+- 新文件路径：`Providers/Yumian/OAuth/YumianOAuthManager.swift`、`Providers/Yumian/YumianTokenStorage.swift`。
+- 登录入口在 `AddProviderView.swift`（手机号验证码 → YumianOAuthManager），API host `https://copilot.tencent.com/v2`。
 
 ## 子模块
 

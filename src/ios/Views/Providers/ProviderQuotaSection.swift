@@ -25,35 +25,35 @@ struct ProviderQuotaSection: View {
 
     @ObservedObject private var quota = QuotaStore.shared
     @State private var blockedMessage: String?
-    /// [T-workbuddy-credit] The WorkBuddy provider has its own one-number
+    /// [T-yumian-credit] The Yumian provider has its own one-number
     /// credit endpoint (billing/meter/get-user-resource-summary) that the
     /// relay probe never matches; a dedicated section keeps the generic
     /// Quota machinery untouched.
-    @ObservedObject private var workBuddyCredits = WorkBuddyCreditStore.shared
+    @ObservedObject private var yumianCredits = YumianCreditStore.shared
 
     var body: some View {
-        if instance.providerType == .workBuddy {
-            workBuddySection
+        if instance.providerType == .yumian {
+            yumianSection
         } else {
             genericSection
         }
     }
 
-    // MARK: - WorkBuddy (T-workbuddy-credit)
+    // MARK: - Yumian (T-yumian-credit)
 
     @ViewBuilder
-    private var workBuddySection: some View {
-        let authenticated = instance.providerType == .workBuddy
-            && WorkBuddyOAuthManager.shared.isAuthenticated(instanceId: instance.id)
+    private var yumianSection: some View {
+        let authenticated = instance.providerType == .yumian
+            && YumianOAuthManager.shared.isAuthenticated(instanceId: instance.id)
         if instance.isEnabled && authenticated {
             Section {
                 HStack {
-                    switch workBuddyCredits.phase(instanceId: instance.id) {
+                    switch yumianCredits.phase(instanceId: instance.id) {
                     case .idle:
                         Text("剩余积分").foregroundStyle(.secondary)
                         Spacer()
                         Button("查询") {
-                            Task { await workBuddyCredits.refresh(instanceId: instance.id) }
+                            Task { await yumianCredits.refresh(instanceId: instance.id) }
                         }
                     case .loading:
                         Text("剩余积分").foregroundStyle(.secondary)
@@ -66,11 +66,11 @@ struct ProviderQuotaSection: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
-                            if case .loading = workBuddyCredits.phase(instanceId: instance.id) {
+                            if case .loading = yumianCredits.phase(instanceId: instance.id) {
                                 ProgressView().controlSize(.mini)
                             } else {
                                 Button {
-                                    Task { await workBuddyCredits.refresh(instanceId: instance.id) }
+                                    Task { await yumianCredits.refresh(instanceId: instance.id) }
                                 } label: {
                                     Image(systemName: "arrow.clockwise")
                                 }
@@ -85,7 +85,7 @@ struct ProviderQuotaSection: View {
                         }
                         Spacer()
                         Button("重试") {
-                            Task { await workBuddyCredits.refresh(instanceId: instance.id) }
+                            Task { await yumianCredits.refresh(instanceId: instance.id) }
                         }
                     }
                 }

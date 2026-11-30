@@ -3289,8 +3289,8 @@ final class ProviderConfigStore: ObservableObject {
             let kimiBase = customBase ?? "https://api.kimi.com/coding"
             let kimiAppendV1 = customBase == nil ? true : appendV1  // default base …/coding needs /v1 appended
             return try await OpenAIModelsAPI.fetchModels(apiKey: token, baseURL: kimiBase, appendV1Suffix: kimiAppendV1, forceRefresh: forceRefresh, userAgent: nil)
-        case (.workBuddy, _):
-            return LLMModel.allWorkBuddy
+        case (.yumian, _):
+            return LLMModel.allYumian
         case (.githubCopilot, _):
             // [T-copilot-provider] Always the OAuth path — there is no API-key
             // form of Copilot. The session token is minted on demand, so a
@@ -3482,7 +3482,7 @@ final class ProviderConfigStore: ObservableObject {
         case .gemini: return "https://generativelanguage.googleapis.com"
         case .openRouter: return "https://openrouter.ai/api"
         case .antigravity: return nil // No public base URL
-        case .workBuddy: return "https://copilot.tencent.com/v2"
+        case .yumian: return "https://copilot.tencent.com/v2"
         case .unsupported: return nil // synced from newer build
         }
     }
@@ -3616,7 +3616,7 @@ enum ProviderKeychainHelper {
     }
 
     static func saveAPIKey(_ key: String, instanceId: String, caller: String = #function) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         // Delete both legacy (non-sync) and synchronizable entries
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3641,7 +3641,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadAPIKey(instanceId: String, caller: String = #function) -> String? {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         // Try synchronizable first, then fallback to legacy
         let syncQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3698,7 +3698,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteAPIKey(instanceId: String, caller: String = #function) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3735,7 +3735,7 @@ enum ProviderKeychainHelper {
     /// read/write the exact same Keychain item as the typed
     /// `saveOAuthToken`/`loadOAuthToken` pair.
     static func saveRawOAuthToken(_ data: Data, instanceId: String) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let acct = "oauth-token"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3758,7 +3758,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadRawOAuthToken(instanceId: String) -> Data? {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3777,7 +3777,7 @@ enum ProviderKeychainHelper {
             AppLogger(category: "Keychain").warning("write oauthToken instanceId=\(instanceId.prefix(8)) ENCODE FAILED caller=\(caller)")
             return
         }
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let acct = "oauth-token"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3799,7 +3799,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadOAuthToken<T: Codable>(instanceId: String, as type: T.Type, caller: String = #function) -> T? {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let acct = "oauth-token"
         // Try synchronizable first
         let syncQuery: [String: Any] = [
@@ -3848,7 +3848,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteOAuthToken(instanceId: String, caller: String = #function) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let acct = "oauth-token"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3924,7 +3924,7 @@ enum ProviderKeychainHelper {
     // MARK: - OAuth Strings (per-instance, e.g. email, project ID)
 
     static func saveOAuthString(_ value: String, instanceId: String, account: String, caller: String = #function) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3944,7 +3944,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadOAuthString(instanceId: String, account: String, caller: String = #function) -> String? {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         // Try synchronizable first
         let syncQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3986,7 +3986,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteOAuthString(instanceId: String, account: String, caller: String = #function) {
-        let service = "com.zx.openminis.workbuddy.provider.\(instanceId)"
+        let service = "com.zx.openminis.yumian.provider.\(instanceId)"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

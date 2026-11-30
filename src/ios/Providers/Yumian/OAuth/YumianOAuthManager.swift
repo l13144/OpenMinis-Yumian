@@ -88,7 +88,7 @@ final class YumianOAuthManager: NSObject, ObservableObject {
         // workbuddy.cn page with version + loginSessionId — the same format
         // Apelin uses (user: "apelin用的就是这个链接，而apelin可以做到显示
         // 桌面客户端"). The identity comes from the request headers, not the
-        // page domain (46's domain-swap theory was wrong; 50's Yumian/5.5.6
+        // page domain (46's domain-swap theory was wrong; 50's WorkBuddy/5.5.6
         // UA is the actual difference).
         guard let comps = URLComponents(string: "https://www.workbuddy.cn/login") else {
             throw LLMError.invalidAPIKey(detail: "Yumian: 登录链接无效")
@@ -144,7 +144,7 @@ final class YumianOAuthManager: NSObject, ObservableObject {
 
     /// [T-yumian-cli-identity] The headers the Apelin agent engine sends on
     /// the Yumian auth flow (read off apelin-agent's binary): Accept,
-    /// X-Requested-With, Origin/Referer (codebuddy.cn) and UA "Yumian/5.5.6"
+    /// X-Requested-With, Origin/Referer (codebuddy.cn) and UA "WorkBuddy/5.5.6"
     /// — the Yumian app's own client UA. The token minted through this
     /// flow carries the usage side "使用端 = Yumian". Without these the
     /// token lands in the unidentified bucket (no usage side shown, prompts
@@ -155,7 +155,7 @@ final class YumianOAuthManager: NSObject, ObservableObject {
         r.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
         r.setValue("https://www.codebuddy.cn", forHTTPHeaderField: "Origin")
         r.setValue("https://www.codebuddy.cn/", forHTTPHeaderField: "Referer")
-        r.setValue("Yumian/5.5.6", forHTTPHeaderField: "User-Agent")
+        r.setValue("WorkBuddy/5.5.6", forHTTPHeaderField: "User-Agent")
         return r
     }
 

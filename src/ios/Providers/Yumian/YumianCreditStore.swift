@@ -71,7 +71,7 @@ final class YumianCreditStore: ObservableObject {
         req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("Yumian", forHTTPHeaderField: "User-Agent")
+        req.setValue("WorkBuddy", forHTTPHeaderField: "User-Agent")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let uid = Self.userId(fromToken: token) {
             req.setValue(uid, forHTTPHeaderField: "X-User-Id")

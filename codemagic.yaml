@@ -1,0 +1,115 @@
+# Codemagic 云构建配置 —— 复刻 .github/workflows/build-ipa.yml 的免签 ipa 构建
+# 用法：Codemagic 添加仓库后，用 REST API 触发 workflow "build-ipa"（branch: main）
+workflows:
+  build-ipa:
+    name: Build IPA (unsigned, TrollStore)
+    max_build_duration: 300
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        GOEXPERIMENT: jsonv2   # rclone v1.75 需要 jsonv2（Go 1.26 默认开启）
+        PATH: "/opt/homebrew/opt/llvm/bin:/usr/local/bin:/usr/local/go/bin:$PATH"
+    scripts:
+      - name: Select Xcode
+        script: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Checkout submodules
+        script: |
+          git submodule update --init --recursive
+
+      - name: Install native build tools
+        script: |
+          set -e
+          # Homebrew llvm 不带 lld，lld 公式才带
+          brew install ninja llvm lld libarchive pkg-config ldid
+          python3 -m pip install --break-system-packages meson || \
+            python3 -m pip install meson || sudo python3 -m pip install meson
+          # lld 驱动放到所有 PATH 都能找到的位置
+          LLD_BIN="$(brew --prefix lld)/bin"
+          sudo mkdir -p /usr/local/bin
+          for l in ld.lld ld64.lld lld wasm-ld; do
+            [ -e "$LLD_BIN/$l" ] && sudo ln -sf "$LLD_BIN/$l" "/usr/local/bin/$l"
+          done
+          ld.lld --version | head -1
+          ldid -V 2>/dev/null | head -1 || true
+
+      - name: Setup Go 1.26.2 (rclone needs 1.26+)
+        script: |
+          set -e
+          if command -v go >/dev/null && go version | grep -qE "go1\.(2[6-9]|[3-9][0-9])"; then
+            echo "Go already new enough: $(go version)"
+          else
+            echo "Installing Go 1.26.2 (darwin-arm64)"
+            curl -fL -o /tmp/go.tgz https://go.dev/dl/go1.26.2.darwin-arm64.tar.gz
+            sudo rm -rf /usr/local/go
+            sudo tar -C /usr/local -xzf /tmp/go.tgz
+          fi
+          export PATH="/usr/local/go/bin:$PATH"
+          go version
+
+      - name: Build LAME
+        script: |
+          ./deps/build_lame.sh 2>&1 | tee lame.log
+
+      - name: Build FFmpeg
+        script: |
+          ./deps/build_ffmpeg.sh 2>&1 | tee ffmpeg.log
+
+      - name: Build iSH
+        script: |
+          ./deps/build_ish.sh 2>&1 | tee ish.log
+
+      - name: Prepare Alpine rootfs
+        script: |
+          ./deps/prepare_alpine_rootfs.sh 2>&1 | tee rootfs.log
+
+      - name: Build rclone
+        script: |
+          set -o pipefail
+          ./deps/build_rclone_ios.sh 2>&1 | tee rclone.log
+          test -d deps/frameworks/Rclone.xcframework || {
+            echo "ERROR: Rclone.xcframework missing"; tail -30 rclone.log; exit 1;
+          }
+
+      - name: Copy provider customization template
+        script: |
+          cp src/ios/Configs/ProviderCustomization.xcconfig.example \
+             src/ios/Configs/ProviderCustomization.xcconfig
+
+      - name: Build app (unsigned)
+        script: |
+          set -o pipefail
+          xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DD CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= \
+            2>&1 | tee xcodebuild.log
+
+      - name: Package IPA (TrollStore, ldid ad-hoc)
+        script: |
+          set -o pipefail
+          APP=$(find build/DD/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' 2>/dev/null | head -1)
+          [ -z "$APP" ] && APP=$(find build/DD -type d -name '*.app' 2>/dev/null | grep -iv dSYMs | head -1)
+          echo "App bundle: $APP"
+          test -n "$APP" || { echo "ERROR: no .app found"; exit 1; }
+          ENT_FILE="src/ios/Minis.entitlements"
+          if [ -f "$ENT_FILE" ]; then
+            find "$APP" -type f | while read -r m; do
+              file "$m" | grep -q Mach-O && ldid -S"$PWD/$ENT_FILE" -Cadhoc "$m" || true
+            done
+          else
+            find "$APP" -type f | while read -r m; do
+              file "$m" | grep -q Mach-O && ldid -S -Cadhoc "$m" || true
+            done
+          fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Minis-Yumian.ipa Payload
+          rm -rf Payload
+          ls -la Minis-Yumian.ipa
+
+    publishing:
+      artifacts:
+        - Minis-Yumian.ipa

@@ -2,7 +2,7 @@ name: Build IPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, build-anime]
   workflow_dispatch:
 
 jobs:
@@ -242,6 +242,23 @@ jobs:
         with:
           name: Minis-Yumian-ipa
           path: Minis-Yumian.ipa
+
+      - name: Publish failure logs (diagnostics branch)
+        if: failure()
+        run: |
+          mkdir -p /tmp/cilogs
+          cp -f *.log /tmp/cilogs/ 2>/dev/null || true
+          cp -f xcodebuild.log /tmp/cilogs/ 2>/dev/null || true
+          cd /tmp/cilogs
+          git init -q
+          git config user.email "ci@local" && git config user.name "ci-bot"
+          git checkout -q --orphan logs
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "build logs run#${GITHUB_RUN_NUMBER} (branch ${GITHUB_REF_NAME})"
+          git push -fq origin logs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Release
         uses: softprops/action-gh-release@v2
